@@ -1,7 +1,7 @@
 # Build ESP-SDR for the original ESP32 with a 1 Mbaud UART default (CP2102-safe).
 # Builds the vendored firmware tree in this repo: firmware\esp-sdr\
 # (upstream ESPARGOS/esp-sdr rev 3ab3b65 + one-line baud change, see README).
-# Usage: powershell -NoProfile -ExecutionPolicy Bypass -File C:\Projects\esp-sdr\tools_build.ps1
+# Usage: powershell -NoProfile -ExecutionPolicy Bypass -File C:\Projects\esp-sdr\scripts\build-esp-sdr.ps1
 $ErrorActionPreference = 'Continue'
 $env:PATH = 'C:\Users\buddh\AppData\Local\Programs\Python\Python311;C:\Users\buddh\AppData\Local\Programs\Python\Python311\Scripts;C:\Program Files\Git\cmd;' + $env:PATH
 $env:IDF_PATH = 'C:\Projects\esp-idf'

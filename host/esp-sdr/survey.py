@@ -16,7 +16,8 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from espsdr import EspSdr, combine_frames, spec_freqs, DEFAULT_PORT, DEFAULT_BAUD
 
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "captures")
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+OUT = os.path.join(ROOT, "captures")
 RATE = 16000000
 NFFT = 1024
 MS = 300

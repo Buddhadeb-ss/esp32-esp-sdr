@@ -57,23 +57,23 @@ captures and proof plots.
   This board’s CP2102 cannot sustain 2 Mbaud — the official image booted but
   never answered, and a runtime baud switch also left COM3 silent. At
   **1 Mbaud** (`TRANSPORT UART 1000000`) the board answers reliably.
-- Host driver `espsdr.py`: DTR/RTS-safe open (no auto-reset), nonce `SYNC`
+- Host driver `host/esp-sdr/espsdr.py`: DTR/RTS-safe open (no auto-reset), nonce `SYNC`
   handshake, CRC-checked `CAP16`/`CAP20` bursts (8/10-bit I/Q,
   16,380 samples), on-chip `SPEC` FFT stream parser with CRC checks, and
   spectrum helpers (`burst_spectrum()`, `spec_freqs()`, `combine_frames()`).
 - Device identity: `INFO → ESP32SDR 6 burst 16380`; rates 80/40/16 MS/s;
   gain 0–81 (AGC default); bandwidth 12–67 MHz (0 = widest); tuner accepts
   100–6000 MHz (`RANGE?`) — acceptance is not a lock guarantee (see §3).
-- **Proofs** (rebuild with `python make_plots.py` from local captures):
+- **Proofs** (rebuild with `python host/esp-sdr/make_plots.py` from local captures):
 
-  ![LO survey](captures/survey_proof.png)
+  ![LO survey](proofs/survey_proof.png)
 
   *135 LO points, 100–6000 MHz, 300 ms each (16 MS/s, 1024 bins = 15.6 kHz,
   BW 16 MHz). Real receive response only in ≈1.84–2.75 GHz; outside that the
   medians sit at the internal noise floor (≈−53…−50 dBFS). At LOs
   2410/2440/2460 MHz medians are −31.3/−27.8/−31.3 dBFS.*
 
-  ![ISM proof](captures/ism_proof.png)
+  ![ISM proof](proofs/ism_proof.png)
 
   *Raw I/Q at 2.4 GHz: (A) stitched 2398–2495 MHz from 6 LOs × 12 CAP20 bursts;
   (B) 48-burst waterfall at 2462 MHz (ch11), one 1.025 ms snapshot every
@@ -83,7 +83,7 @@ captures and proof plots.
   bursts; one 25%-clipped AGC burst dropped). Fixed 2480/2400 MHz tones are
   internal clock harmonics, not stations.*
 
-  ![Voice-carrier search](captures/voice_search_proof.png)
+  ![Voice-carrier search](proofs/voice_search_proof.png)
 
   *Fine search 2388–2496 MHz (2 MHz steps, 250 ms/LO, 2048 bins = 7.8 kHz)
   plus a coarse 1850–2750 MHz pass. Frame-median/mean/max-hold and occupancy
@@ -121,28 +121,32 @@ station (88–108 MHz) is the cheapest guaranteed route. An ESP32-C5 board
 ## 4. Repo layout
 
 ```
-C:\Projects\esp-sdr\                 (this repo: Buddhadeb-ss/esp32-esp-sdr)
-  README.md                  this file
-  espsdr.py                  ESP-SDR host driver + probe CLI
-  survey.py                  100-6000 MHz LO survey (on-chip SPEC)
-  capture_ism.py             2.4 GHz CAP20 stitching + 48-burst waterfall
-  capture_wide80.py          80 MS/s whole-band CAP20 bursts (BW 0)
-  search_voice.py            1850-2750 / 2388-2496 MHz carrier search
-  make_plots.py              builds the three proof PNGs from captures/
-  tools_build.ps1            ESP-IDF build helper (builds firmware\esp-sdr at 1 Mbaud)
-  captures/                  proof PNGs + JSON stats (raw *.npz are gitignored)
-  firmware/
-    esp-sdr/                 vendored ESP-SDR firmware source (GPL-3.0, ESPARGOS)
-      main/targets/esp32/receiver.c   app_main() for the original ESP32
-      main/common/                    burst capture, SPEC FFT, serial protocol
-      components/esp-dsp/             git submodule (espressif/esp-dsp @ a53a075)
-      sdkconfig.defaults.esp32        ← our only change: UART_BAUD=1000000
-    esp32/                   official upstream 2 Mbaud binaries (gitignored; unused here)
-  wifi-radio/                earlier Wi-Fi Activity Radio sonifier (source)
-    firmware/main/main.c     promiscuous-mode sonifier firmware (RADIO/TONE/VOICE)
-    host/player.py           laptop player
-    tools/                   build/flash scripts + demos
-  src/                       local upstream working clone (gitignored; use firmware/esp-sdr)
+.
+├── README.md                        this file
+├── firmware/
+│   └── esp-sdr/                     vendored ESP-SDR firmware (GPL-3.0, ESPARGOS)
+│       ├── main/targets/esp32/receiver.c   app_main() for the original ESP32
+│       ├── main/common/                    burst capture, SPEC FFT, serial protocol
+│       ├── components/esp-dsp/             git submodule (espressif/esp-dsp @ a53a075)
+│       └── sdkconfig.defaults.esp32        ← our only change: UART_BAUD=1000000
+├── host/
+│   └── esp-sdr/                     laptop-side ESP-SDR tools
+│       ├── espsdr.py                host driver + probe CLI
+│       ├── survey.py                100-6000 MHz LO survey (on-chip SPEC)
+│       ├── capture_ism.py           2.4 GHz CAP20 stitching + 48-burst waterfall
+│       ├── capture_wide80.py        80 MS/s whole-band CAP20 bursts (BW 0)
+│       ├── search_voice.py          1850-2750 / 2388-2496 MHz carrier search
+│       └── make_plots.py            builds proofs/*.png from captures/
+├── wifi-radio/                      earlier Wi-Fi Activity Radio sonifier (source)
+│   ├── firmware/main/main.c         promiscuous-mode firmware (RADIO/TONE/VOICE)
+│   ├── host/player.py               laptop player
+│   └── tools/                       build/flash scripts + demos
+├── proofs/                          the three proof PNGs shown above
+├── captures/                        generated capture data (JSON stats committed;
+│                                    raw *.npz gitignored — regenerate with host/esp-sdr/)
+├── scripts/
+│   └── build-esp-sdr.ps1            ESP-IDF build helper (builds firmware/esp-sdr at 1 Mbaud)
+└── src/                             local upstream working clone (gitignored; use firmware/esp-sdr)
 ```
 
 ## 5. Build & flash
@@ -158,7 +162,7 @@ git -C C:\Projects\esp-sdr submodule update --init --recursive
 ### 5.1 ESP-SDR firmware (1 Mbaud) → `firmware\esp-sdr\build-1m\`
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File C:\Projects\esp-sdr\tools_build.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File C:\Projects\esp-sdr\scripts\build-esp-sdr.ps1
 
 $py = 'C:\Users\buddh\AppData\Local\Programs\Python\Python311\python.exe'
 & $py -m esptool --chip esp32 --port COM3 --baud 460800 write_flash `
@@ -185,12 +189,12 @@ same source.)
 
 ```powershell
 $py = 'C:\Users\buddh\AppData\Local\Programs\Python\Python311\python.exe'
-& $py C:\Projects\esp-sdr\espsdr.py --port COM3     # probe + 3 CAP20 bursts
-& $py C:\Projects\esp-sdr\survey.py                 # 135-point LO survey
-& $py C:\Projects\esp-sdr\capture_ism.py            # ISM stitch + waterfall
-& $py C:\Projects\esp-sdr\capture_wide80.py         # 80 MS/s whole-band bursts
-& $py C:\Projects\esp-sdr\search_voice.py           # carrier / voice search
-& $py C:\Projects\esp-sdr\make_plots.py             # rebuild proof PNGs (offline)
+& $py C:\Projects\esp-sdr\host\esp-sdr\espsdr.py --port COM3     # probe + 3 CAP20 bursts
+& $py C:\Projects\esp-sdr\host\esp-sdr\survey.py                 # 135-point LO survey
+& $py C:\Projects\esp-sdr\host\esp-sdr\capture_ism.py            # ISM stitch + waterfall
+& $py C:\Projects\esp-sdr\host\esp-sdr\capture_wide80.py         # 80 MS/s whole-band bursts
+& $py C:\Projects\esp-sdr\host\esp-sdr\search_voice.py           # carrier / voice search
+& $py C:\Projects\esp-sdr\host\esp-sdr\make_plots.py             # rebuild proof PNGs (offline)
 ```
 
 ## 6. Findings in numbers

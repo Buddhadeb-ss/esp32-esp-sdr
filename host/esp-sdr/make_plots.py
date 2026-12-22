@@ -1,10 +1,10 @@
 """Build the three proof PNGs for the ESP-SDR work on the original ESP32.
 
 Inputs are the captures made by survey.py, capture_ism.py, capture_wide80.py
-and search_voice.py.  Outputs:
-  captures/survey_proof.png        wide LO survey 100-6000 MHz
-  captures/ism_proof.png           2.4 GHz ISM raw-I/Q spectra, waterfall, STFT
-  captures/voice_search_proof.png  fine 2.4 GHz search for continuous carriers
+and search_voice.py (repo-root captures/).  Outputs:
+  proofs/survey_proof.png        wide LO survey 100-6000 MHz
+  proofs/ism_proof.png           2.4 GHz ISM raw-I/Q spectra, waterfall, STFT
+  proofs/voice_search_proof.png  fine 2.4 GHz search for continuous carriers
 """
 import os
 import sys
@@ -19,7 +19,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from espsdr import burst_spectrum
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-CAP = os.path.join(HERE, "captures")
+ROOT = os.path.dirname(os.path.dirname(HERE))
+CAP = os.path.join(ROOT, "captures")
+PROOFS = os.path.join(ROOT, "proofs")
 
 WIFI = [(1, 2412), (6, 2437), (11, 2462), (13, 2472)]
 WIFI_COLORS = {1: "#2ca02c", 6: "#ff7f0e", 11: "#d62728", 13: "#9467bd"}
@@ -91,7 +93,8 @@ def plot_survey():
              "Each point is one 300 ms SPEC run: 79 snapshot FFTs, 16 MS/s, 15.6 kHz bins, median and percentiles over bins. "
              "Offsets of 0.5–1 MHz and clock spurs visible out of band are internal, not signals.",
              ha="center", va="bottom", fontsize=8, color="#333333")
-    out = os.path.join(CAP, "survey_proof.png")
+    os.makedirs(PROOFS, exist_ok=True)
+    out = os.path.join(PROOFS, "survey_proof.png")
     fig.savefig(out, dpi=140)
     plt.close(fig)
     print("wrote", out)
@@ -233,7 +236,7 @@ def plot_ism():
     fig.suptitle("Original ESP32 (ESP32-D0WD-V3) running ESP-SDR @ 1 Mbaud — raw I/Q proof of real 2.4 GHz reception\n"
                  "Receive-only · no payload or MAC address decoded or stored · power spectra shown only",
                  fontsize=12, y=0.972)
-    out = os.path.join(CAP, "ism_proof.png")
+    out = os.path.join(PROOFS, "ism_proof.png")
     fig.savefig(out, dpi=140)
     plt.close(fig)
     print("wrote", out)
@@ -356,7 +359,7 @@ def plot_voice_search():
     fig.suptitle("Search for a real analog voice carrier at 2.4 GHz with the original ESP32 + ESP-SDR (receive-only)\n"
                  "Result: only Wi-Fi-shaped burst traffic + internal clock spurs; no continuous narrowband/analog carrier found",
                  fontsize=12, y=0.972)
-    out = os.path.join(CAP, "voice_search_proof.png")
+    out = os.path.join(PROOFS, "voice_search_proof.png")
     fig.savefig(out, dpi=140)
     plt.close(fig)
     print("wrote", out)

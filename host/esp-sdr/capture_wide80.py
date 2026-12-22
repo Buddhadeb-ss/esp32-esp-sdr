@@ -14,7 +14,8 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from espsdr import EspSdr, burst_spectrum, DEFAULT_PORT, DEFAULT_BAUD
 
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "captures")
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+OUT = os.path.join(ROOT, "captures")
 LO, FS, NCAP = 2442, 80000000, 48
 
 
