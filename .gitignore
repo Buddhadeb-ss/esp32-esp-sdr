@@ -1,0 +1,14 @@
+# Upstream ESP-SDR clone (ESPARGOS/esp-sdr) and its build tree
+src/
+
+# Downloaded third-party references / zips
+ref/
+
+# Official upstream firmware binaries (not our build)
+firmware/
+
+# Raw I/Q captures (large; proof PNGs + JSON stats are published instead)
+captures/*.npz
+
+__pycache__/
+*.pyc
