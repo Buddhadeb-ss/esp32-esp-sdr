@@ -1,11 +1,17 @@
-# Upstream ESP-SDR clone (ESPARGOS/esp-sdr) and its build tree
+# Local upstream ESP-SDR working clone (the published copy lives in firmware/esp-sdr/)
 src/
 
 # Downloaded third-party references / zips
 ref/
 
-# Official upstream firmware binaries (not our build)
-firmware/
+# Official upstream 2 Mbaud firmware binaries (not our 1 Mbaud build)
+firmware/esp32/
+
+# IDF build outputs / generated configs (in the vendored firmware trees too)
+**/build/
+**/build-*/
+**/sdkconfig
+**/managed_components/
 
 # Raw I/Q captures (large; proof PNGs + JSON stats are published instead)
 captures/*.npz
